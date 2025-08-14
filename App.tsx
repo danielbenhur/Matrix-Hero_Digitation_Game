@@ -5,6 +5,7 @@ import LevelSelect from './components/LevelSelect';
 import GameScreen from './components/GameScreen';
 import GameOver from './components/GameOver';
 import MatrixRain from './components/MatrixRain';
+import TutorialScreen from './components/TutorialScreen';
 import { GameState, Level, GameStats } from './types';
 import { LEVELS } from './constants/levels';
 
@@ -20,6 +21,14 @@ const App: React.FC = () => {
 
   const handleLevelSelect = useCallback((level: Level) => {
     setCurrentLevel(level);
+    if (level.isTutorial) {
+      setGameState(GameState.Tutorial);
+    } else {
+      setGameState(GameState.Playing);
+    }
+  }, []);
+
+  const handleTutorialComplete = useCallback(() => {
     setGameState(GameState.Playing);
   }, []);
 
@@ -31,7 +40,11 @@ const App: React.FC = () => {
   const handleRestart = useCallback(() => {
     setLastGameStats(null);
     if (currentLevel) {
-      setGameState(GameState.Playing);
+       if (currentLevel.isTutorial) {
+        setGameState(GameState.Tutorial);
+       } else {
+        setGameState(GameState.Playing);
+       }
     } else {
       setGameState(GameState.LevelSelect);
     }
@@ -53,6 +66,8 @@ const App: React.FC = () => {
         return <MainMenu onStart={handleStart} />;
       case GameState.LevelSelect:
         return <LevelSelect levels={LEVELS} onSelect={handleLevelSelect} onBack={handleMainMenu} />;
+      case GameState.Tutorial:
+        return <TutorialScreen onComplete={handleTutorialComplete} onBack={handleMainMenu} />;
       case GameState.Playing:
         return currentLevel && (
             <GameScreen 

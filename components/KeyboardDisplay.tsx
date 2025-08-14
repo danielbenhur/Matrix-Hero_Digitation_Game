@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
 
 interface KeyboardDisplayProps {
@@ -42,9 +41,10 @@ const KeyboardDisplay: React.FC<KeyboardDisplayProps> = ({ targetKey, errorKey }
 
   useEffect(() => {
     async function getLayout() {
-      if ('keyboard' in navigator && (navigator.keyboard as any).getLayoutMap) {
+      // FIX: Check if navigator.keyboard exists and has the getLayoutMap method before trying to access its properties.
+      if ((navigator as any).keyboard && typeof (navigator as any).keyboard.getLayoutMap === 'function') {
         try {
-          const keyboardLayoutMap = await (navigator.keyboard as any).getLayoutMap();
+          const keyboardLayoutMap = await (navigator as any).keyboard.getLayoutMap();
           const newLayout: string[][] = [ [], [], [], [], [' '] ];
           const newShiftMap: {[key: string]: string} = {};
           

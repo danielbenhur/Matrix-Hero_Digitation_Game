@@ -1,6 +1,7 @@
 export enum GameState {
   MainMenu,
   LevelSelect,
+  Tutorial,
   Playing,
   GameOver,
 }
@@ -14,6 +15,7 @@ export interface Level {
   // 'sequence': Treat content as a fixed sequence of strings to be joined.
   type: 'chars' | 'words' | 'sequence'; 
   content: string[];
+  isTutorial?: boolean;
 }
 
 export interface FallingChar {

@@ -1,6 +1,16 @@
 import { Level } from '../types';
 
 export const LEVELS: Level[] = [
+  // PART 0: TUTORIAL
+  { 
+    id: 0, 
+    name: "Boot Sequence: Tutorial", 
+    type: 'sequence', 
+    description: "Learn the basics of the system. This is your first step.",
+    content: ['f j f j d k d k s l s l a ; a ;'],
+    isTutorial: true,
+  },
+  
   // PART 1: HOME ROW
   { id: 1, name: "Home Row: F J", type: 'sequence', description: "Index fingers. Keep them on F and J.", content: ['f j fj jf ff jj f j fj jf'] },
   { id: 2, name: "Home Row: D K", type: 'sequence', description: "Middle fingers. Practice D and K.", content: ['d k dk kd dd kk d k dk kd'] },
@@ -33,5 +43,5 @@ export const LEVELS: Level[] = [
   { id: 23, name: "Numbers", type: 'chars', description: "Practice the number row.", content: "1234567890".split('') },
   { id: 24, name: "Symbols", type: 'sequence', description: "Practice common programming symbols.", content: ['() => {}', '[]', '!=', '===', `""`, "''", '&&', '||', '<div>'] },
   { id: 25, name: "Sentence Practice", type: 'sequence', description: "Type full sentences to build stamina and accuracy.", content: ['There is a difference between knowing the path and walking the path.', 'The quick brown fox jumps over the lazy dog.'] },
-  { id: 26, name: "Code Practice", type: 'sequence', description: "Practice with common code syntax.", content: ['const matrix = new Reality();', 'if (knowsKungFu) { agent.evade(); }', 'export default function Neo() { return <div>Woah</div>; }'] },
+  { id: 26, "name": "Code Practice", "type": "sequence", "description": "Practice with common code syntax.", "content": ["const matrix = new Reality();", "if (knowsKungFu) { agent.evade(); }", "export default function Neo() { return <div>Woah</div>; }"] },
 ];
