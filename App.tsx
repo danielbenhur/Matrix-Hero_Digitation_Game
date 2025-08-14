@@ -6,7 +6,8 @@ import GameScreen from './components/GameScreen';
 import GameOver from './components/GameOver';
 import MatrixRain from './components/MatrixRain';
 import TutorialScreen from './components/TutorialScreen';
-import { GameState, Level, GameStats } from './types';
+import SettingsScreen from './components/SettingsScreen';
+import { GameState, Level, GameStats, Lang } from './types';
 import { LEVELS } from './constants/levels';
 
 const App: React.FC = () => {
@@ -14,9 +15,18 @@ const App: React.FC = () => {
   const [currentLevel, setCurrentLevel] = useState<Level | null>(null);
   const [lastGameStats, setLastGameStats] = useState<GameStats | null>(null);
   const [isAudioEnabled, setIsAudioEnabled] = useState(false);
+  const [lang, setLang] = useState<Lang>('en');
 
   const handleStart = useCallback(() => {
     setGameState(GameState.LevelSelect);
+  }, []);
+
+  const handleOpenSettings = useCallback(() => {
+    setGameState(GameState.Settings);
+  }, []);
+
+  const handleToggleLang = useCallback((newLang: Lang) => {
+    setLang(newLang);
   }, []);
 
   const handleLevelSelect = useCallback((level: Level) => {
@@ -63,11 +73,13 @@ const App: React.FC = () => {
   const renderContent = () => {
     switch (gameState) {
       case GameState.MainMenu:
-        return <MainMenu onStart={handleStart} />;
+        return <MainMenu onStart={handleStart} onOpenSettings={handleOpenSettings} lang={lang} />;
+      case GameState.Settings:
+        return <SettingsScreen onBack={handleMainMenu} onToggleLang={handleToggleLang} currentLang={lang} />;
       case GameState.LevelSelect:
-        return <LevelSelect levels={LEVELS} onSelect={handleLevelSelect} onBack={handleMainMenu} />;
+        return <LevelSelect levels={LEVELS} onSelect={handleLevelSelect} onBack={handleMainMenu} lang={lang} />;
       case GameState.Tutorial:
-        return <TutorialScreen onComplete={handleTutorialComplete} onBack={handleMainMenu} />;
+        return <TutorialScreen onComplete={handleTutorialComplete} onBack={handleMainMenu} lang={lang} />;
       case GameState.Playing:
         return currentLevel && (
             <GameScreen 
@@ -77,12 +89,13 @@ const App: React.FC = () => {
                 onToggleAudio={handleToggleAudio}
                 onRestart={handleRestart}
                 onMainMenu={handleMainMenu}
+                lang={lang}
             />
         );
       case GameState.GameOver:
-        return lastGameStats && <GameOver stats={lastGameStats} onRestart={handleRestart} onMainMenu={handleMainMenu}/>;
+        return lastGameStats && <GameOver stats={lastGameStats} onRestart={handleRestart} onMainMenu={handleMainMenu} lang={lang} />;
       default:
-        return <MainMenu onStart={handleStart} />;
+        return <MainMenu onStart={handleStart} onOpenSettings={handleOpenSettings} lang={lang} />;
     }
   };
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Level, FallingChar, GameStats } from '../types';
+import { Level, FallingChar, GameStats, Lang } from '../types';
 import KeyboardDisplay from './KeyboardDisplay';
+import { getTranslation } from '../lib/i18n';
 
 interface GameScreenProps {
   level: Level;
@@ -9,6 +10,7 @@ interface GameScreenProps {
   onToggleAudio: () => void;
   onRestart: () => void;
   onMainMenu: () => void;
+  lang: Lang;
 }
 
 const GAME_WIDTH = 1024;
@@ -58,13 +60,24 @@ const symbolMap: { [key: string]: string } = {
     '.': 'period', '>': 'greater than', '/': 'slash', '?': 'question mark', '\\': 'backslash'
 };
 
+const symbolMap_pt: { [key: string]: string } = {
+    ';': 'ponto e vírgula', ':': 'dois pontos', "'": 'apóstrofo', '"': 'aspas',
+    '[': 'colchete de abertura', ']': 'colchete de fechamento', '{': 'chave de abertura', '}': 'chave de fechamento',
+    '|': 'pipe', '`': 'crase', '~': 'til', '!': 'ponto de exclamação', '@': 'arroba',
+    '#': 'hashtag', '$': 'cifrão', '%': 'porcento', '^': 'acento circunflexo', '&': 'e comercial',
+    '*': 'asterisco', '(': 'parêntese de abertura', ')': 'parêntese de fechamento', '-': 'hífen',
+    '_': 'underline', '=': 'igual', '+': 'mais', ',': 'vírgula', '<': 'menor que',
+    '.': 'ponto', '>': 'maior que', '/': 'barra', '?': 'ponto de interrogação', '\\': 'barra invertida'
+};
+
 const GameScreen: React.FC<GameScreenProps> = ({
   level,
   onGameOver,
   isAudioEnabled,
   onToggleAudio,
   onRestart,
-  onMainMenu
+  onMainMenu,
+  lang
 }) => {
   const [visibleChars, setVisibleChars] = useState<FallingChar[]>([]);
   const [score, setScore] = useState(0);
@@ -83,6 +96,8 @@ const GameScreen: React.FC<GameScreenProps> = ({
   const gameTimerRef = useRef<NodeJS.Timeout | null>(null);
   const roboticVoice = useRef<SpeechSynthesisVoice | null>(null);
   const nextSpawnIndexRef = useRef(0);
+  
+  const t = (key: Parameters<typeof getTranslation>[0]) => getTranslation(key, lang);
 
   useEffect(() => {
     const loadVoices = () => {
@@ -128,14 +143,14 @@ const GameScreen: React.FC<GameScreenProps> = ({
 
   const speak = useCallback((char: string) => {
     if (!isAudioEnabled || !window.speechSynthesis) return;
-    const textToSpeak = symbolMap[char] || char;
+    const textToSpeak = (lang === 'pt' ? symbolMap_pt[char] : symbolMap[char]) || char;
     const utterance = new SpeechSynthesisUtterance(textToSpeak);
     if (roboticVoice.current) utterance.voice = roboticVoice.current;
     utterance.pitch = 0.5;
     utterance.rate = 1.2;
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
-  }, [isAudioEnabled]);
+  }, [isAudioEnabled, lang]);
 
   const handleAudioToggle = () => {
       if (!isAudioEnabled && voices.length === 0) {
@@ -264,7 +279,6 @@ const GameScreen: React.FC<GameScreenProps> = ({
   }, [handleKeyDown]);
   
   useEffect(() => {
-    // BUG FIX: Do not check for game over until the level sequence has been populated.
     if (levelSequence.length === 0) {
       return;
     }
@@ -279,7 +293,7 @@ const GameScreen: React.FC<GameScreenProps> = ({
       const wpm = durationMin > 0 ? (hits / 5) / durationMin : 0;
       
       onGameOver({
-        levelName: level.name,
+        levelName: lang === 'pt' ? level.name_pt : level.name,
         score,
         hits,
         misses,
@@ -287,7 +301,7 @@ const GameScreen: React.FC<GameScreenProps> = ({
         wpm: parseFloat(wpm.toFixed(2)),
       });
     }
-  }, [timeLeft, onGameOver, score, hits, misses, level.name, levelSequence, currentTargetIndex]);
+  }, [timeLeft, onGameOver, score, hits, misses, level, lang, levelSequence, currentTargetIndex]);
   
   const currentTarget = visibleChars.find(c => c.sequenceIndex === currentTargetIndex);
   const isApproaching = currentTarget && currentTarget.y > HIT_ZONE_Y_START - 150 && currentTarget.y < HIT_ZONE_Y_START;
@@ -306,23 +320,23 @@ const GameScreen: React.FC<GameScreenProps> = ({
        <div className="w-full grid grid-cols-3 items-center p-4 text-glow">
         <div className="flex gap-4 justify-start">
           <button onClick={onRestart} className="text-xl bg-green-900 bg-opacity-50 border-2 border-green-400 px-4 py-1 rounded-lg hover:bg-green-400 hover:text-black transition-all duration-300">
-            Restart
+            {t('game_restart')}
           </button>
           <button onClick={onMainMenu} className="text-xl bg-gray-800 bg-opacity-50 border-2 border-green-400 px-4 py-1 rounded-lg hover:bg-green-400 hover:text-black transition-all duration-300">
-            Main Menu
+            {t('game_mainMenu')}
           </button>
         </div>
-        <div className="text-center text-3xl">Level: {level.name}</div>
+        <div className="text-center text-3xl">{t('game_level')}: {lang === 'pt' ? level.name_pt : level.name}</div>
         <div className="flex items-center gap-6 justify-end text-2xl">
-          <div>Score: {score}</div>
-          <div>Combo: x{combo}</div>
-          <div>Time: {timeLeft}s</div>
+          <div>{t('game_score')}: {score}</div>
+          <div>{t('game_combo')}: x{combo}</div>
+          <div>{t('game_time')}: {timeLeft}s</div>
           <button onClick={handleAudioToggle} className="text-xl border-2 border-green-500/50 px-4 py-1 rounded-lg hover:bg-green-500 hover:text-black transition-all flex items-center gap-2">
             {isAudioEnabled ? 
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /></svg> : 
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" /></svg>
             }
-            AUDIO
+            {t('game_audio')}
           </button>
         </div>
       </div>

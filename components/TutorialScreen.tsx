@@ -1,45 +1,18 @@
 
 import React, { useState } from 'react';
+import { Lang } from '../types';
+import { getTutorialContent, getTranslation } from '../lib/i18n';
 
 interface TutorialScreenProps {
   onComplete: () => void;
   onBack: () => void;
+  lang: Lang;
 }
 
-const TUTORIAL_STEPS = [
-  {
-    title: 'Welcome, Operator.',
-    text: 'The Matrix has you. To break free, you must master the flow of the code. This training program is your guide.',
-  },
-  {
-    title: 'The Character Stream',
-    text: 'Symbols will fall from the top of the screen. These represent the sequence of keys you must type in order.',
-  },
-  {
-    title: 'The Hit Zone',
-    text: 'The glowing neon line is your target. You must press the key as its character passes through this zone.',
-  },
-  {
-    title: 'Scoring a Hit',
-    text: 'A correct keypress in the Hit Zone flashes CYAN, scores points, and builds your combo. Timing is everything.',
-  },
-  {
-    title: 'Handling a Miss',
-    text: 'Typing the wrong key, or letting a character pass the zone untouched, will flash RED and break your combo.',
-  },
-  {
-    title: 'The Keyboard Guide',
-    text: 'The keyboard below highlights the next key in the sequence. Train your muscle memory. Keep your eyes on the screen.',
-  },
-  {
-    title: 'Begin Transmission',
-    text: 'You have the knowledge. Now, apply it. The path is laid before you. Begin the training program.',
-  },
-];
-
-
-const TutorialScreen: React.FC<TutorialScreenProps> = ({ onComplete, onBack }) => {
+const TutorialScreen: React.FC<TutorialScreenProps> = ({ onComplete, onBack, lang }) => {
   const [step, setStep] = useState(0);
+  const TUTORIAL_STEPS = getTutorialContent(lang);
+  const t = (key: Parameters<typeof getTranslation>[0]) => getTranslation(key, lang);
 
   const handleNext = () => {
     if (step < TUTORIAL_STEPS.length - 1) {
@@ -83,7 +56,7 @@ const TutorialScreen: React.FC<TutorialScreenProps> = ({ onComplete, onBack }) =
             disabled={step === 0}
             className="text-2xl bg-gray-800 bg-opacity-50 border-2 border-green-400 px-8 py-3 rounded-lg hover:bg-green-400 hover:text-black transition-all duration-300 text-glow disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Previous
+            {t('tutorial_previous')}
           </button>
           <button
             onClick={handleNext}
@@ -93,7 +66,7 @@ const TutorialScreen: React.FC<TutorialScreenProps> = ({ onComplete, onBack }) =
                 : 'bg-green-900 bg-opacity-50 border-green-400 hover:bg-green-400 hover:text-black'
             }`}
           >
-            {isLastStep ? 'Begin Training' : 'Next'}
+            {isLastStep ? t('tutorial_begin') : t('tutorial_next')}
           </button>
         </div>
       </div>
@@ -101,7 +74,7 @@ const TutorialScreen: React.FC<TutorialScreenProps> = ({ onComplete, onBack }) =
           onClick={onBack}
           className="mt-8 text-xl text-glow hover:text-cyan-400 transition-colors"
         >
-          &lt;-- Abort and Return to Mainframe
+          {t('tutorial_abort')}
         </button>
     </div>
   );
