@@ -17,7 +17,7 @@ const GAME_WIDTH = 1024;
 const GAME_HEIGHT = 768;
 const CHAR_SPEED = 1.2;
 const GAME_DURATION_S = 60;
-const HIT_ZONE_Y_START = GAME_HEIGHT * 0.8;
+const HIT_ZONE_Y_START = GAME_HEIGHT * 0.75;
 const HIT_ZONE_HEIGHT = 50;
 const HIT_ZONE_Y_END = HIT_ZONE_Y_START + HIT_ZONE_HEIGHT;
 const CHAR_VERTICAL_SPACING = 50;
@@ -316,7 +316,7 @@ const GameScreen: React.FC<GameScreenProps> = ({
   }
 
   return (
-    <div className="flex flex-col items-center justify-between h-full w-full">
+    <div className="flex flex-col items-center justify-center h-full w-full">
        <div className="w-full grid grid-cols-3 items-center p-4 text-glow">
         <div className="flex gap-4 justify-start">
           <button onClick={onRestart} className="text-xl bg-green-900 bg-opacity-50 border-2 border-green-400 px-4 py-1 rounded-lg hover:bg-green-400 hover:text-black transition-all duration-300">
@@ -352,9 +352,9 @@ const GameScreen: React.FC<GameScreenProps> = ({
           style={{ top: HIT_ZONE_Y_START, height: HIT_ZONE_HEIGHT }}
         >
           <div className={effectWrapperClass}>
-              <div className="w-full h-0.5 bg-green-400 key-glow transition-all duration-150"></div>
-              <div className="w-full h-full bg-gradient-to-t from-green-500/20 to-transparent"></div>
-              <div className="w-full h-0.5 bg-green-400 key-glow absolute bottom-0 transition-all duration-150"></div>
+              <div className="w-full h-1 bg-green-400 key-glow transition-all duration-150"></div>
+              <div className="w-full h-full bg-gradient-to-t from-green-500/40 to-transparent"></div>
+              <div className="w-full h-1 bg-green-400 key-glow absolute bottom-0 transition-all duration-150"></div>
           </div>
         </div>
       </div>
