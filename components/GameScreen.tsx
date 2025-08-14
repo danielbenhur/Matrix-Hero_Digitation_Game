@@ -13,12 +13,40 @@ interface GameScreenProps {
 
 const GAME_WIDTH = 1024;
 const GAME_HEIGHT = 768;
-const CHAR_SPEED = 1.5;
-const SPAWN_RATE = 1000;
+const CHAR_SPEED = 1.2;
 const GAME_DURATION_S = 60;
 const HIT_ZONE_Y_START = GAME_HEIGHT * 0.8;
 const HIT_ZONE_HEIGHT = 50;
 const HIT_ZONE_Y_END = HIT_ZONE_Y_START + HIT_ZONE_HEIGHT;
+const CHAR_VERTICAL_SPACING = 50;
+const VIEW_AHEAD_COUNT = 20;
+
+const KEY_LANE_MAP: { [key: string]: number } = {
+  'q': 0, 'a': 0, 'z': 0, '1': 0, '`': 0,
+  'w': 1, 's': 1, 'x': 1, '2': 1,
+  'e': 2, 'd': 2, 'c': 2, '3': 2,
+  'r': 3, 'f': 3, 'v': 3, '4': 3,
+  't': 4, 'g': 4, 'b': 4, '5': 4,
+  'y': 5, 'h': 5, 'n': 5, '6': 5,
+  'u': 6, 'j': 6, 'm': 6, '7': 6,
+  'i': 7, 'k': 7, ',': 7, '8': 7,
+  'o': 8, 'l': 8, '.': 8, '9': 8,
+  'p': 9, ';': 9, '/': 9, '0': 9,
+  '[': 10, "'": 10, '-': 10,
+  ']': 11, '\\': 11, '=': 11,
+  ' ': 5.5
+};
+const LANE_WIDTH = GAME_WIDTH / 13;
+
+const getLaneForChar = (char: string): number => {
+    const lowerChar = char.toLowerCase();
+    const laneIndex = KEY_LANE_MAP[lowerChar];
+    if (laneIndex !== undefined) {
+        return laneIndex * LANE_WIDTH + (LANE_WIDTH / 4);
+    }
+    // Fallback for unmapped characters (symbols, etc.)
+    return (Object.keys(KEY_LANE_MAP).indexOf(lowerChar) % 12) * LANE_WIDTH;
+};
 
 const symbolMap: { [key: string]: string } = {
     ';': 'semicolon', ':': 'colon', "'": 'apostrophe', '"': 'quote',
@@ -38,20 +66,23 @@ const GameScreen: React.FC<GameScreenProps> = ({
   onRestart,
   onMainMenu
 }) => {
-  const [chars, setChars] = useState<FallingChar[]>([]);
+  const [visibleChars, setVisibleChars] = useState<FallingChar[]>([]);
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [hits, setHits] = useState(0);
   const [misses, setMisses] = useState(0);
   const [timeLeft, setTimeLeft] = useState(GAME_DURATION_S);
-  const [typedString, setTypedString] = useState('');
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [hitEffect, setHitEffect] = useState<'none' | 'hit' | 'miss'>('none');
   
+  const [levelSequence, setLevelSequence] = useState<string[]>([]);
+  const [currentTargetIndex, setCurrentTargetIndex] = useState(0);
+
   const gameLoopRef = useRef<number | null>(null);
-  const spawnTimerRef = useRef<NodeJS.Timeout | null>(null);
   const gameTimerRef = useRef<NodeJS.Timeout | null>(null);
   const roboticVoice = useRef<SpeechSynthesisVoice | null>(null);
+  const nextSpawnIndexRef = useRef(0);
 
   useEffect(() => {
     const loadVoices = () => {
@@ -66,15 +97,40 @@ const GameScreen: React.FC<GameScreenProps> = ({
     return () => { window.speechSynthesis.onvoiceschanged = null; };
   }, []);
 
+  useEffect(() => {
+    const generateSequence = () => {
+      let finalSequence: string[] = [];
+      const targetLength = 300; 
+
+      switch(level.type) {
+        case 'sequence':
+          finalSequence = level.content.join(' ').repeat(10).split('');
+          break;
+        case 'words':
+          let words = [];
+          while(words.join(' ').length < targetLength) {
+            words.push(level.content[Math.floor(Math.random() * level.content.length)]);
+          }
+          finalSequence = words.join(' ').split('');
+          break;
+        case 'chars':
+          let chars = [];
+          for(let i = 0; i < targetLength / 2; i++) {
+            chars.push(level.content[Math.floor(Math.random() * level.content.length)]);
+          }
+          finalSequence = chars.join(' ').split('');
+          break;
+      }
+      setLevelSequence(finalSequence.slice(0, 400));
+    };
+    generateSequence();
+  }, [level.type, level.content]);
+
   const speak = useCallback((char: string) => {
     if (!isAudioEnabled || !window.speechSynthesis) return;
-
     const textToSpeak = symbolMap[char] || char;
     const utterance = new SpeechSynthesisUtterance(textToSpeak);
-    
-    if (roboticVoice.current) {
-        utterance.voice = roboticVoice.current;
-    }
+    if (roboticVoice.current) utterance.voice = roboticVoice.current;
     utterance.pitch = 0.5;
     utterance.rate = 1.2;
     window.speechSynthesis.cancel();
@@ -87,104 +143,140 @@ const GameScreen: React.FC<GameScreenProps> = ({
       }
       onToggleAudio();
   };
-  
-  const getTargetInHitZone = useCallback(() => {
-    const targetsInZone = chars
-        .filter(c => c.y + 24 >= HIT_ZONE_Y_START && c.y <= HIT_ZONE_Y_END) // 24 is approx font height
-        .sort((a, b) => b.y - a.y);
-    return targetsInZone.length > 0 ? targetsInZone[0] : null;
-  }, [chars]);
+
+  const spawnNextBatch = useCallback(() => {
+    setVisibleChars(currentChars => {
+        const newCharsToSpawn: FallingChar[] = [];
+        const highestCharY = currentChars.reduce((minY, char) => Math.min(minY, char.y), 0);
+        const spawnCount = VIEW_AHEAD_COUNT - currentChars.length;
+    
+        for (let i = 0; i < spawnCount; i++) {
+            const charIndex = nextSpawnIndexRef.current;
+            if (charIndex >= levelSequence.length) break;
+    
+            const char = levelSequence[charIndex];
+            
+            const newChar: FallingChar = {
+                id: Date.now() + charIndex,
+                char,
+                x: getLaneForChar(char),
+                y: highestCharY - ((i + 1) * CHAR_VERTICAL_SPACING),
+                sequenceIndex: charIndex
+            };
+            newCharsToSpawn.push(newChar);
+            nextSpawnIndexRef.current++;
+        }
+        
+        return [...currentChars, ...newCharsToSpawn];
+    });
+  }, [levelSequence]);
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     e.preventDefault();
-    const target = getTargetInHitZone();
+    if (timeLeft <= 0) return;
 
-    if (!target) return;
+    const target = visibleChars.find(c => c.sequenceIndex === currentTargetIndex);
 
-    if (e.key === target.char[typedString.length]) {
-      const newTypedString = typedString + e.key;
-      setTypedString(newTypedString);
-      setErrorKey(null);
-      
-      if (target.char.length === 1) speak(e.key);
-
-      if (newTypedString === target.char) {
-        setScore(prev => prev + 10 * (combo + 1));
-        setCombo(prev => prev + 1);
-        setHits(prev => prev + 1);
-        setChars(prev => prev.filter(c => c.id !== target.id));
-        setTypedString('');
-        if(target.char.length > 1) speak(target.char);
-      }
-    } else {
-      setCombo(0);
-      setTypedString('');
-      setErrorKey(e.key);
-      setTimeout(() => setErrorKey(null), 200);
+    if (!target) {
+        setErrorKey(e.key);
+        setTimeout(() => setErrorKey(null), 200);
+        return;
     }
-  }, [getTargetInHitZone, typedString, combo, speak]);
 
+    const typedKey = e.key === ' ' && target.char === ' ' ? ' ' : e.key;
+    const isInHitZone = target.y + 24 >= HIT_ZONE_Y_START && target.y <= HIT_ZONE_Y_END;
+
+    if (typedKey === target.char) {
+        if (isInHitZone) {
+            setScore(prev => prev + 10 * (combo + 1));
+            setCombo(prev => prev + 1);
+            setHits(prev => prev + 1);
+            setVisibleChars(prev => prev.filter(c => c.id !== target.id));
+            setCurrentTargetIndex(i => i + 1);
+            speak(typedKey);
+            setHitEffect('hit');
+            setTimeout(() => setHitEffect('none'), 150);
+            setErrorKey(null);
+        } else {
+            // Typed correct key but too early/late
+            setErrorKey(typedKey);
+            setTimeout(() => setErrorKey(null), 200);
+        }
+    } else {
+        setErrorKey(typedKey);
+        setTimeout(() => setErrorKey(null), 200);
+        if (isInHitZone) {
+            setHitEffect('miss');
+            setTimeout(() => setHitEffect('none'), 150);
+            setCombo(0);
+        }
+    }
+  }, [visibleChars, currentTargetIndex, combo, speak, timeLeft]);
+
+  const gameLoop = useCallback(() => {
+    const target = visibleChars.find(c => c.sequenceIndex === currentTargetIndex);
+
+    if (target && target.y > HIT_ZONE_Y_END) {
+        setMisses(m => m + 1);
+        setCombo(0);
+        setCurrentTargetIndex(i => i + 1);
+        setVisibleChars(prev => prev.filter(c => c.id !== target.id));
+    }
+    
+    spawnNextBatch();
+
+    setVisibleChars(prev => 
+        prev
+            .map(char => ({ ...char, y: char.y + CHAR_SPEED }))
+            .filter(char => char.sequenceIndex >= currentTargetIndex - 5) // Prune chars far behind
+    );
+
+    gameLoopRef.current = requestAnimationFrame(gameLoop);
+  }, [visibleChars, currentTargetIndex, spawnNextBatch]);
+
+  useEffect(() => {
+    if (levelSequence.length === 0) return;
+
+    // Reset state for new level
+    setVisibleChars([]);
+    setCurrentTargetIndex(0);
+    nextSpawnIndexRef.current = 0;
+    setScore(0);
+    setCombo(0);
+    setHits(0);
+    setMisses(0);
+    setTimeLeft(GAME_DURATION_S);
+    
+    spawnNextBatch();
+
+    gameLoopRef.current = requestAnimationFrame(gameLoop);
+    gameTimerRef.current = setInterval(() => setTimeLeft(t => t > 0 ? t - 1 : 0), 1000);
+
+    return () => {
+      if(gameLoopRef.current) cancelAnimationFrame(gameLoopRef.current);
+      if(gameTimerRef.current) clearInterval(gameTimerRef.current);
+    };
+  }, [levelSequence, spawnNextBatch]);
+  
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleKeyDown]);
-
-  const gameLoop = useCallback(() => {
-    setChars(prev => {
-      const newChars: FallingChar[] = [];
-      let missed = 0;
-      for (const char of prev) {
-        if (char.y > HIT_ZONE_Y_END) {
-          missed++;
-        } else {
-          newChars.push({ ...char, y: char.y + CHAR_SPEED });
-        }
-      }
-      if (missed > 0) {
-        setMisses(m => m + missed);
-        setCombo(0);
-        setTypedString('');
-      }
-      return newChars;
-    });
-    gameLoopRef.current = requestAnimationFrame(gameLoop);
-  }, []);
-
-  const spawnChar = useCallback(() => {
-    const charList = level.chars;
-    const char = charList[Math.floor(Math.random() * charList.length)];
-    const newChar: FallingChar = {
-      id: Date.now() + Math.random(),
-      char,
-      x: Math.random() * (GAME_WIDTH - 100),
-      y: 0,
-    };
-    setChars(prev => [...prev, newChar]);
-  }, [level.chars]);
   
   useEffect(() => {
-    gameLoopRef.current = requestAnimationFrame(gameLoop);
-    spawnTimerRef.current = setInterval(spawnChar, SPAWN_RATE);
-    gameTimerRef.current = setInterval(() => {
-      setTimeLeft(t => t - 1);
-    }, 1000);
+    // BUG FIX: Do not check for game over until the level sequence has been populated.
+    if (levelSequence.length === 0) {
+      return;
+    }
 
-    return () => {
+    if (timeLeft <= 0 || currentTargetIndex >= levelSequence.length) {
       if(gameLoopRef.current) cancelAnimationFrame(gameLoopRef.current);
-      if(spawnTimerRef.current) clearInterval(spawnTimerRef.current);
-      if(gameTimerRef.current) clearInterval(gameTimerRef.current);
-    };
-  }, [gameLoop, spawnChar]);
-  
-  useEffect(() => {
-    if (timeLeft <= 0) {
-      if(gameLoopRef.current) cancelAnimationFrame(gameLoopRef.current);
-      if(spawnTimerRef.current) clearInterval(spawnTimerRef.current);
       if(gameTimerRef.current) clearInterval(gameTimerRef.current);
 
       const totalChars = hits + misses;
       const accuracy = totalChars > 0 ? (hits / totalChars) * 100 : 0;
-      const wpm = (hits / 5) / (GAME_DURATION_S / 60);
+      const durationMin = (GAME_DURATION_S - timeLeft) / 60;
+      const wpm = durationMin > 0 ? (hits / 5) / durationMin : 0;
       
       onGameOver({
         levelName: level.name,
@@ -195,14 +287,23 @@ const GameScreen: React.FC<GameScreenProps> = ({
         wpm: parseFloat(wpm.toFixed(2)),
       });
     }
-  }, [timeLeft, onGameOver, score, hits, misses, level.name]);
+  }, [timeLeft, onGameOver, score, hits, misses, level.name, levelSequence, currentTargetIndex]);
   
-  const target = getTargetInHitZone();
+  const currentTarget = visibleChars.find(c => c.sequenceIndex === currentTargetIndex);
+  const isApproaching = currentTarget && currentTarget.y > HIT_ZONE_Y_START - 150 && currentTarget.y < HIT_ZONE_Y_START;
+
+  let effectWrapperClass = '';
+  if (hitEffect === 'hit') {
+      effectWrapperClass = 'hitzone-hit-effect';
+  } else if (hitEffect === 'miss') {
+      effectWrapperClass = 'hitzone-miss-effect';
+  } else if (isApproaching) {
+      effectWrapperClass = 'hitzone-approach-effect';
+  }
 
   return (
     <div className="flex flex-col items-center justify-between h-full w-full">
        <div className="w-full grid grid-cols-3 items-center p-4 text-glow">
-        {/* Left: Controls */}
         <div className="flex gap-4 justify-start">
           <button onClick={onRestart} className="text-xl bg-green-900 bg-opacity-50 border-2 border-green-400 px-4 py-1 rounded-lg hover:bg-green-400 hover:text-black transition-all duration-300">
             Restart
@@ -211,11 +312,7 @@ const GameScreen: React.FC<GameScreenProps> = ({
             Main Menu
           </button>
         </div>
-
-        {/* Center: Level Name */}
         <div className="text-center text-3xl">Level: {level.name}</div>
-        
-        {/* Right: Stats & Audio */}
         <div className="flex items-center gap-6 justify-end text-2xl">
           <div>Score: {score}</div>
           <div>Combo: x{combo}</div>
@@ -230,31 +327,26 @@ const GameScreen: React.FC<GameScreenProps> = ({
         </div>
       </div>
       
-      <div className="relative border-2 border-green-500 bg-black bg-opacity-50" style={{ width: GAME_WIDTH, height: GAME_HEIGHT }}>
-        {chars.map(c => (
-          <div key={c.id} className={`absolute text-2xl font-bold transition-colors duration-100 ${target?.id === c.id ? 'text-cyan-300 text-glow' : ''}`} style={{ left: c.x, top: c.y }}>
-             {target?.id === c.id ? (
-              <span>
-                <span className="text-red-500" style={{textShadow: 'none'}}>{typedString}</span>
-                <span>{c.char.substring(typedString.length)}</span>
-              </span>
-            ) : (
-              c.char
-            )}
+      <div className="relative border-2 border-green-500 bg-black bg-opacity-50 overflow-hidden" style={{ width: GAME_WIDTH, height: GAME_HEIGHT }}>
+        {visibleChars.map(c => (
+          <div key={c.id} className={`absolute text-2xl font-bold transition-colors duration-100 ${c.sequenceIndex === currentTargetIndex ? 'text-cyan-300 text-glow' : ''}`} style={{ left: c.x, top: c.y, transform: 'translateZ(0)' }}>
+            {c.char}
           </div>
         ))}
          <div 
-          className="absolute w-full z-10 pointer-events-none"
+          className="absolute w-full z-10 pointer-events-none transition-all duration-200"
           style={{ top: HIT_ZONE_Y_START, height: HIT_ZONE_HEIGHT }}
         >
-          <div className="w-full h-0.5 bg-green-400 key-glow"></div>
-          <div className="w-full h-full bg-gradient-to-t from-green-500/20 to-transparent"></div>
-          <div className="w-full h-0.5 bg-green-400 key-glow absolute bottom-0"></div>
+          <div className={effectWrapperClass}>
+              <div className="w-full h-0.5 bg-green-400 key-glow transition-all duration-150"></div>
+              <div className="w-full h-full bg-gradient-to-t from-green-500/20 to-transparent"></div>
+              <div className="w-full h-0.5 bg-green-400 key-glow absolute bottom-0 transition-all duration-150"></div>
+          </div>
         </div>
       </div>
 
       <div className="mt-4">
-        <KeyboardDisplay targetKey={target?.char[typedString.length] || null} errorKey={errorKey} />
+        <KeyboardDisplay targetKey={currentTarget?.char || null} errorKey={errorKey} />
       </div>
     </div>
   );

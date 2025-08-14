@@ -1,4 +1,3 @@
-
 export enum GameState {
   MainMenu,
   LevelSelect,
@@ -8,9 +7,13 @@ export enum GameState {
 
 export interface Level {
   id: number;
-  name: string;
+  name:string;
   description: string;
-  chars: string[];
+  // 'chars': Randomly generate from content. 
+  // 'words': Treat content as a list of words to practice.
+  // 'sequence': Treat content as a fixed sequence of strings to be joined.
+  type: 'chars' | 'words' | 'sequence'; 
+  content: string[];
 }
 
 export interface FallingChar {
@@ -18,6 +21,7 @@ export interface FallingChar {
   char: string;
   x: number;
   y: number;
+  sequenceIndex: number;
 }
 
 export interface GameStats {
