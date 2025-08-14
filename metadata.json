@@ -1,0 +1,5 @@
+{
+  "name": "Matrix Type Hero",
+  "description": "A typing game inspired by Guitar Hero with a Matrix-style aesthetic, designed to improve your touch-typing skills through progressive levels and automatic keyboard layout detection.",
+  "requestFramePermissions": []
+}
