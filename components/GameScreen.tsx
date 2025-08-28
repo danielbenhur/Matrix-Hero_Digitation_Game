@@ -355,6 +355,11 @@ const GameScreen: React.FC<GameScreenProps> = ({
               <div className="w-full h-1 bg-green-400 key-glow transition-all duration-150"></div>
               <div className="w-full h-full bg-gradient-to-t from-green-500/40 to-transparent"></div>
               <div className="w-full h-1 bg-green-400 key-glow absolute bottom-0 transition-all duration-150"></div>
+              {/* Center line for timing hits */}
+              <div
+                className="absolute w-full h-0.5 bg-red-500 key-glow"
+                style={{ top: '50%', transform: 'translateY(-50%)' }}
+              ></div>
           </div>
         </div>
       </div>
