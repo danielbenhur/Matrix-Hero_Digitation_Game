@@ -19,6 +19,10 @@
       .text-glow {
         text-shadow: 0 0 5px #00FF00, 0 0 10px #00FF00, 0 0 15px #00FF00;
       }
+      .char-target-glow {
+        text-shadow: 0 0 10px #fff, 0 0 20px #00ffff, 0 0 30px #00ffff;
+        color: #fff !important;
+      }
       .key-glow {
         box-shadow: 0 0 15px 2px #00ffff, 0 0 30px 5px rgba(0, 255, 255, 0.4);
       }
@@ -61,8 +65,8 @@
 
       .char-in-zone {
         color: #00ffff !important;
-        text-shadow: 0 0 15px #00ffff;
-        transform: translateX(-50%) scale(1.4) !important;
+        text-shadow: 0 0 20px #00ffff, 0 0 40px #00ffff;
+        transform: translate3d(-50%, 0, 0) scale(1.6) !important;
       }
 
       @keyframes burst {

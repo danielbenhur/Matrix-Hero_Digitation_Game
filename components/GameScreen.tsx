@@ -18,7 +18,7 @@ const GAME_HEIGHT = 650;
 const CHAR_SPEED = 4.5; 
 const HIT_ZONE_Y = GAME_HEIGHT * 0.85;
 const HIT_WINDOW = 45; 
-const CHAR_SPACING = 110;
+const CHAR_SPACING = 120;
 
 const KEY_LANE_MAP: { [key: string]: number } = {
   'q': 0, 'a': 0, 'z': 0, '1': 0, '`': 0,
@@ -78,13 +78,13 @@ const GameScreen: React.FC<GameScreenProps> = ({
         base = level.content.join(' ').split('');
     } else if (level.type === 'words') {
         const pool = level.content;
-        while(base.length < 500) {
+        while(base.length < 600) {
             const word = pool[Math.floor(Math.random() * pool.length)];
             base.push(...word.split(''), ' ');
         }
     } else {
         const pool = level.content;
-        while(base.length < 500) {
+        while(base.length < 600) {
             base.push(pool[Math.floor(Math.random() * pool.length)]);
         }
     }
@@ -218,7 +218,7 @@ const GameScreen: React.FC<GameScreenProps> = ({
       </div>
 
       <div 
-        className="game-area relative bg-black border-4 border-green-900 rounded-xl overflow-hidden"
+        className="game-area relative bg-black border-4 border-green-900 rounded-xl overflow-hidden shadow-[0_0_30px_rgba(0,255,0,0.2)]"
         style={{ width: GAME_WIDTH, height: GAME_HEIGHT }}
       >
         <div className="absolute inset-0 flex justify-between opacity-10 pointer-events-none px-[38px]">
@@ -242,13 +242,14 @@ const GameScreen: React.FC<GameScreenProps> = ({
             return (
                 <div 
                     key={c.id}
-                    className={`absolute font-bold text-3xl char-falling flex items-center justify-center transition-all ${
-                        inZone ? 'char-in-zone' : isTarget ? 'text-green-300 opacity-100 scale-110' : 'text-green-500 opacity-40'
+                    className={`absolute font-bold text-4xl flex items-center justify-center pointer-events-none ${
+                        inZone ? 'char-in-zone' : isTarget ? 'char-target-glow scale-125' : 'text-green-500 opacity-80'
                     }`}
                     style={{ 
-                        left: c.x, 
-                        top: c.y, 
-                        transform: 'translateX(-50%)'
+                        left: 0,
+                        top: 0,
+                        transform: `translate3d(${c.x}px, ${c.y}px, 0) translateX(-50%)`,
+                        willChange: 'transform'
                     }}
                 >
                     {renderChar(c.char)}
@@ -260,9 +261,9 @@ const GameScreen: React.FC<GameScreenProps> = ({
             <div 
                 key={e.id}
                 className={`absolute z-20 pointer-events-none flex items-center justify-center ${
-                    e.type === 'burst' ? 'hit-burst text-white text-5xl font-black' : 'feedback-float font-mono font-black text-2xl'
+                    e.type === 'burst' ? 'hit-burst text-white text-6xl font-black' : 'feedback-float font-mono font-black text-2xl'
                 }`}
-                style={{ left: e.x, top: e.y, transform: 'translateX(-50%)' }}
+                style={{ left: e.x, top: e.y, transform: 'translate3d(-50%, 0, 0)' }}
             >
                 {e.type === 'burst' ? renderChar(e.char!) : (
                     <span className={e.type === 'perfect' ? 'text-cyan-400' : e.type === 'miss' ? 'text-red-500' : 'text-orange-500'}>
