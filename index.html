@@ -20,8 +20,9 @@
         text-shadow: 0 0 5px #00FF00, 0 0 10px #00FF00, 0 0 15px #00FF00;
       }
       .char-target-glow {
-        text-shadow: 0 0 10px #fff, 0 0 20px #00ffff, 0 0 30px #00ffff;
+        text-shadow: 0 0 10px #fff, 0 0 20px #00ffff, 0 0 40px #00ffff;
         color: #fff !important;
+        font-weight: 900;
       }
       .key-glow {
         box-shadow: 0 0 15px 2px #00ffff, 0 0 30px 5px rgba(0, 255, 255, 0.4);
@@ -29,7 +30,6 @@
       .key-error-glow {
         box-shadow: 0 0 15px 2px #ff0000, 0 0 30px 5px rgba(255, 0, 0, 0.4);
       }
-      
       .hitzone-active-line {
         height: 4px;
         width: 100%;
@@ -40,52 +40,54 @@
         transform: translateY(-50%);
         opacity: 0.3;
       }
-
       .pulse-success .hitzone-active-line {
         background: #00ffff;
         box-shadow: 0 0 30px #00ffff;
         opacity: 1;
         height: 6px;
       }
-
       .pulse-error .hitzone-active-line {
         background: #ff0000;
         box-shadow: 0 0 30px #ff0000;
         opacity: 1;
         height: 6px;
       }
-
       @keyframes float-up {
         0% { transform: translateY(0) scale(1); opacity: 1; }
-        100% { transform: translateY(-80px) scale(1.5); opacity: 0; }
+        100% { transform: translateY(-120px) scale(2); opacity: 0; }
       }
       .feedback-float {
-        animation: float-up 0.4s ease-out forwards;
+        animation: float-up 0.6s cubic-bezier(0, 0, 0.2, 1) forwards;
       }
-
       .char-in-zone {
-        color: #00ffff !important;
-        text-shadow: 0 0 20px #00ffff, 0 0 40px #00ffff;
-        transform: translate3d(-50%, 0, 0) scale(1.6) !important;
+        color: #fff !important;
+        text-shadow: 0 0 30px #00ffff, 0 0 60px #00ffff;
+        transform: translate3d(-50%, 0, 0) scale(1.8) !important;
       }
-
       @keyframes burst {
-        0% { transform: scale(1); opacity: 1; filter: brightness(2); }
-        100% { transform: scale(3); opacity: 0; filter: blur(5px); }
+        0% { transform: scale(1); opacity: 1; filter: brightness(3); }
+        100% { transform: scale(5); opacity: 0; filter: blur(10px); }
       }
       .hit-burst {
-        animation: burst 0.2s ease-out forwards;
+        animation: burst 0.4s ease-out forwards;
       }
-
       .game-area::after {
         content: " ";
         display: block;
         position: absolute;
         top: 0; left: 0; bottom: 0; right: 0;
-        background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 118, 0.03));
+        background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 0, 118, 0.02));
         z-index: 5;
         background-size: 100% 4px, 3px 100%;
         pointer-events: none;
+      }
+      @keyframes countdown-pulse {
+        0% { transform: scale(2); opacity: 0; }
+        50% { transform: scale(1); opacity: 1; }
+        100% { transform: scale(0.5); opacity: 0; }
+      }
+      .countdown-item {
+        animation: countdown-pulse 1s ease-in-out forwards;
       }
     </style>
     <script type="importmap">
